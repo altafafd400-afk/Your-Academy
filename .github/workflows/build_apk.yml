@@ -1,0 +1,42 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Arrange files into Flutter folders
+        run: |
+          mkdir -p lib android/app/src/main/kotlin/com/example/your_academy
+          [ -f main.dart ] && mv main.dart lib/main.dart || true
+          [ -f MainActivity.kt ] && mv MainActivity.kt android/app/src/main/kotlin/com/example/your_academy/MainActivity.kt || true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Generate Android files & build APK
+        run: |
+          flutter create --org com.example --project-name your_academy .
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: your-academy-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
